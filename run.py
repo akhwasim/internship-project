@@ -29,6 +29,6 @@ for mail in mails:
 
 print()
 for mail in seen:
-    ids = find_deal_ids(get_new_text(mail["body"]))
+    ids = find_deal_ids(get_new_text(mail["body"]) + "\n" + mail["pdf_text"])
     if ids:
         print(mail["file"], "body IDs:", ids)

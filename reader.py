@@ -1,7 +1,20 @@
 from email import policy
 from email.parser import BytesParser
 from email.utils import parsedate_to_datetime
+from io import BytesIO
+from pypdf import PdfReader
 
+def get_pdf_text(attachments):
+    text = ""
+    for name, data in attachments:
+        if not name.lower().endswith(".pdf"):
+            continue
+        try:
+            for page in PdfReader(BytesIO(data)).pages:
+                text += (page.extract_text() or "") + "\n"
+        except Exception:
+            print("Warning: could not read PDF", name)
+    return text
 
 def read_email(path):
     with open(path, "rb") as file:
@@ -24,4 +37,5 @@ def read_email(path):
         "body": body,
         "headers": message,
         "attachments": attachments,
+        "pdf_text": get_pdf_text(attachments),
     }
