@@ -1,6 +1,8 @@
 from pathlib import Path
 from reader import read_email
 from router import is_ignored, find_duplicate
+from finder import find_deal_ids
+from cleaner import get_new_text
 
 email_folder = Path("data/emails")
 email_files = list(email_folder.glob("*.eml"))
@@ -24,3 +26,9 @@ for mail in mails:
 
     if is_ignored(mail):
         print("IGNORED:", mail["file"])
+
+print()
+for mail in seen:
+    ids = find_deal_ids(get_new_text(mail["body"]))
+    if ids:
+        print(mail["file"], "body IDs:", ids)
