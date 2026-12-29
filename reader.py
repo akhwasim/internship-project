@@ -23,6 +23,11 @@ def read_email(path):
     body_part = message.get_body(preferencelist=("plain", "html"))
     body = body_part.get_content() if body_part else ""
 
+    all_text = ""
+    for part in message.walk():
+        if part.get_content_maintype() == "text" and not part.get_filename():
+            all_text += part.get_content() + "\n"
+
     attachments = []
     for part in message.walk():
         if part.get_filename():
@@ -38,4 +43,5 @@ def read_email(path):
         "headers": message,
         "attachments": attachments,
         "pdf_text": get_pdf_text(attachments),
+        "all_text": all_text,
     }

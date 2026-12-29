@@ -2,6 +2,7 @@ import re
 from datetime import timedelta
 from cleaner import get_new_text
 from finder import find_deal_ids
+from injection import remove_injection
 
 AUTO_SUBJECTS = ("automatic reply", "auto reply", "auto-reply", "out of office",
                  "undeliverable", "delivery status notification")
@@ -80,7 +81,7 @@ def review(suggested=None):
 
 
 def route(mail, deals, thread_deal):
-    new_text = get_new_text(mail["body"]) + "\n" + mail["pdf_text"]
+    new_text = remove_injection(get_new_text(mail["body"]) + "\n\n" + mail["pdf_text"])
     subject = str(mail["subject"] or "")
     subject_ids = find_deal_ids(subject)
     body_ids = find_deal_ids(new_text)

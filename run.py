@@ -6,6 +6,7 @@ from pathlib import Path
     
 from reader import read_email
 from router import is_ignored, find_duplicate, route
+from injection import has_injection
 
 
 def main():
@@ -62,6 +63,8 @@ def main():
 
             if mail["message_id"]:
                 history[mail["message_id"]] = result
+        everything = f"{mail['subject']}\n{mail['all_text']}\n{mail['pdf_text']}"
+        result["injection_suspected"] = has_injection(everything)
 
         results.append(result)
 

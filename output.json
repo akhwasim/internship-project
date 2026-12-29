@@ -103,11 +103,11 @@
     "message_id": "<8dce6f52f0be600d.4220@mail.example>",
     "routing": "review_queue",
     "deal_id": null,
-    "suggested_deal_id": "CHR-DEAL-0104",
+    "suggested_deal_id": null,
     "duplicate_of": null,
     "thread_id": "<8dce6f52f0be600d.4220@mail.example>",
     "summary": null,
-    "injection_suspected": false
+    "injection_suspected": true
   },
   {
     "file": "mail_8685.eml",
@@ -162,7 +162,7 @@
     "duplicate_of": null,
     "thread_id": "<05713dc6089632e3.2226@mail.example>",
     "summary": null,
-    "injection_suspected": false
+    "injection_suspected": true
   },
   {
     "file": "mail_5085.eml",
