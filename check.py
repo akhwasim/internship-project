@@ -31,3 +31,20 @@ for result in results:
 print()
 for field, count in mistakes.items():
     print(f"{field}: {len(results) - count}/{len(results)}")
+
+
+print()
+good = total = 0
+for result in results:
+    facts = labels[result["file"]].get("key_facts")
+    if not result["summary"] or not facts:
+        continue
+    total += 1
+    summary = result["summary"].lower()
+    missing = [group for group in facts if not any(word.lower() in summary for word in group)]
+    too_long = len(summary.split()) > 60
+    if missing or too_long:
+        print(result["file"], "| missing:", missing, "| too long:", too_long)
+    else:
+        good += 1
+print(f"summaries with all key facts: {good}/{total}")

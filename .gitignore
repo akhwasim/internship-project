@@ -3,3 +3,4 @@ __pycache__/
 .env
 data/
 README.md
+summary_cache.json

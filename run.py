@@ -7,6 +7,7 @@ from pathlib import Path
 from reader import read_email
 from router import is_ignored, find_duplicate, route
 from injection import has_injection
+from summary import summarise, stats
 
 
 def main():
@@ -66,6 +67,9 @@ def main():
         everything = f"{mail['subject']}\n{mail['all_text']}\n{mail['pdf_text']}"
         result["injection_suspected"] = has_injection(everything)
 
+        if result["routing"] == "linked":
+            result["summary"] = summarise(mail)
+
         results.append(result)
 
     with open(output_file, "w", encoding="utf-8") as file:
@@ -73,6 +77,7 @@ def main():
 
     print("Emails processed:", len(results))
     print(dict(Counter(r["routing"] for r in results)))
+    print("Summaries:", stats)
 
 
 if __name__ == "__main__":
