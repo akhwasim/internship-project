@@ -1,4 +1,7 @@
+import re
 from datetime import timedelta
+from cleaner import get_new_text
+from finder import find_deal_ids
 
 AUTO_SUBJECTS = ("automatic reply", "auto reply", "auto-reply", "out of office",
                  "undeliverable", "delivery status notification")
@@ -51,3 +54,65 @@ def find_duplicate(mail, earlier_mails):
             return old
 
     return None
+
+
+def find_companies(text, deals):
+    found = []
+    for deal_id, deal in deals.items():
+        short_name = deal["company"].split()[0]
+        if re.search(rf"\b{re.escape(short_name)}\b", text, re.IGNORECASE):
+            found.append(deal_id)
+    return found
+
+
+def is_known_sender(sender, deal):
+    domain = str(sender).split("@")[-1].strip(" >").lower()
+    allowed = [d.lower() for d in deal["known_domains"]] + ["charantra.example"]
+    return domain in allowed
+
+
+def linked(deal_id):
+    return {"routing": "linked", "deal_id": deal_id, "suggested_deal_id": None}
+
+
+def review(suggested=None):
+    return {"routing": "review_queue", "deal_id": None, "suggested_deal_id": suggested}
+
+
+def route(mail, deals, thread_deal):
+    new_text = get_new_text(mail["body"]) + "\n" + mail["pdf_text"]
+    subject = str(mail["subject"] or "")
+    subject_ids = find_deal_ids(subject)
+    body_ids = find_deal_ids(new_text)
+    companies = find_companies(subject + "\n" + new_text, deals)
+    only_company = companies[0] if len(companies) == 1 else None
+
+    # A reply that names a different ID in its own text: the new ID wins
+    new_in_reply = thread_deal and body_ids and body_ids != subject_ids
+
+    # 1. Deal ID in the subject
+    if subject_ids and not new_in_reply:
+        if len(subject_ids) > 1:
+            return review()
+        tagged = subject_ids[0]
+        if tagged not in deals:
+            return review(only_company)
+        in_body = find_companies(new_text, deals)
+        if in_body and tagged not in in_body:
+            return review(in_body[0] if len(in_body) == 1 else None)
+        return linked(tagged)
+
+    # 2. Deal ID in the new text
+    if body_ids:
+        if len(body_ids) > 1 or body_ids[0] not in deals:
+            return review(only_company)
+        if is_known_sender(mail["sender"], deals[body_ids[0]]):
+            return linked(body_ids[0])
+        return review(body_ids[0])
+
+    # 3. Same thread as a linked email
+    if thread_deal:
+        return linked(thread_deal)
+
+    # 4. Not sure: a person checks
+    return review(only_company)

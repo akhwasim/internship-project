@@ -1,34 +1,76 @@
+import json
+import re
+import sys
+from collections import Counter
 from pathlib import Path
+    
 from reader import read_email
-from router import is_ignored, find_duplicate
-from finder import find_deal_ids
-from cleaner import get_new_text
+from router import is_ignored, find_duplicate, route
 
-email_folder = Path("data/emails")
-email_files = list(email_folder.glob("*.eml"))
 
-print("Emails found:", len(email_files))
+def main():
+    # Command: python run.py <emails_folder> <deals_json> <output_json>
+    args = sys.argv[1:] or ["data/emails", "data/deals.json", "output.json"]
+    email_folder, deals_file, output_file = args
 
-mails = []
-for path in email_files:
-    mails.append(read_email(path))
+    with open(deals_file, encoding="utf-8") as file:
+        deals = {deal["deal_id"]: deal for deal in json.load(file)}
 
-mails.sort(key=lambda mail: (mail["date"], mail["file"]))
+    mails = [read_email(path) for path in Path(email_folder).glob("*.eml")]
+    mails.sort(key=lambda mail: (mail["date"], mail["file"]))
 
-seen = []
-for mail in mails:
-    original = find_duplicate(mail, seen)
-    if original:
-        print("DUPLICATE:", mail["file"], "is a copy of", original["file"])
-        continue
+    seen = []      # first copy of every email
+    history = {}   # message_id -> result, used for threads and duplicates
+    results = []
 
-    seen.append(mail)
+    for mail in mails:
+        headers = mail["headers"]
+        parents = re.findall(r"<[^>]+>", f"{headers['References'] or ''} {headers['In-Reply-To'] or ''}")
+        known = [history[p] for p in parents if p in history]
 
-    if is_ignored(mail):
-        print("IGNORED:", mail["file"])
+        result = {
+            "file": mail["file"],
+            "message_id": mail["message_id"],
+            "routing": "ignored",
+            "deal_id": None,
+            "suggested_deal_id": None,
+            "duplicate_of": None,
+            "thread_id": None,
+            "summary": None,
+            "injection_suspected": False,
+        }
 
-print()
-for mail in seen:
-    ids = find_deal_ids(get_new_text(mail["body"]) + "\n" + mail["pdf_text"])
-    if ids:
-        print(mail["file"], "body IDs:", ids)
+        original = find_duplicate(mail, seen)
+        if original:
+            first = history.get(original["message_id"], {})
+            result["routing"] = "duplicate"
+            result["duplicate_of"] = original["message_id"]
+            result["deal_id"] = first.get("deal_id")
+        else:
+            seen.append(mail)
+            if not is_ignored(mail):
+                thread_deals = [k["deal_id"] for k in known if k["deal_id"]]
+                thread_deal = thread_deals[-1] if thread_deals else None
+                result.update(route(mail, deals, thread_deal))
+
+                if known:
+                    result["thread_id"] = known[0]["thread_id"]
+                elif parents:
+                    result["thread_id"] = parents[0]
+                else:
+                    result["thread_id"] = mail["message_id"] or f"nomsgid:{mail['file']}"
+
+            if mail["message_id"]:
+                history[mail["message_id"]] = result
+
+        results.append(result)
+
+    with open(output_file, "w", encoding="utf-8") as file:
+        json.dump(results, file, indent=2)
+
+    print("Emails processed:", len(results))
+    print(dict(Counter(r["routing"] for r in results)))
+
+
+if __name__ == "__main__":
+    main()
