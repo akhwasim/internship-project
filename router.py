@@ -6,7 +6,7 @@ from injection import remove_injection
 
 AUTO_SUBJECTS = ("automatic reply", "auto reply", "auto-reply", "out of office",
                  "undeliverable", "delivery status notification")
-SPAM_PHRASES = ("unsubscribe", "click now", "claim your", "you have won")
+SPAM_PHRASES = ("unsubscribe here", "to unsubscribe", "click now", "claim your", "you have won")
 
 
 def is_ignored(mail):
